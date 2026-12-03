@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! SigmaOS-nsswitch: nsswitch component model.
 //!
 //! Real implementation: nsswitch_items, events, validation, deterministic storage.
