@@ -4,6 +4,8 @@
 //! Real implementation: nsswitch_items, events, validation, deterministic storage.
 //! Replaces the placeholder stub.
 
+pub mod nssconf;
+
 use std::collections::BTreeMap;
 use std::fmt;
 

@@ -14,6 +14,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use nsswitch::nssconf::{lookup, parse_nsswitch, render_database};
 use nsswitch::{Event, Nsswitch, NsswitchItem};
 
 fn fail(msg: impl std::fmt::Display) -> ExitCode {
@@ -30,7 +31,8 @@ fn usage() -> ! {
          \x20 nsswitch-item list\n\
          \x20 event add <id> <subject> [detail] [timestamp]\n\
          \x20 event list\n\
-         \x20 stats"
+         \x20 stats\n\
+         \x20 conf parse|query <db> [file]  — /etc/nsswitch.conf tools"
     );
     std::process::exit(2);
 }
@@ -89,6 +91,12 @@ fn main() -> ExitCode {
         Some((c, sub)) => (c.as_str(), sub),
         None => usage(),
     };
+
+    // nsswitch.conf inspection commands operate on a real config file,
+    // independent of the item/event store.
+    if cmd == "conf" {
+        return conf_command(rest);
+    }
 
     let mut dirty = false;
     match cmd {
@@ -161,4 +169,96 @@ fn main() -> ExitCode {
         }
     }
     ExitCode::SUCCESS
+}
+
+fn conf_usage() -> ! {
+    eprintln!(
+        "usage: sigmaos-nsswitch conf <command> [file]\n\
+         \n\
+         commands:\n\
+         \x20 parse [file]   — parse and re-render nsswitch.conf (default /etc/nsswitch.conf)\n\
+         \x20 query <db> [file] — show service order for one database"
+    );
+    std::process::exit(2);
+}
+
+fn conf_command(args: &[String]) -> ExitCode {
+    let (sub, rest) = match args.split_first() {
+        Some((c, r)) => (c.as_str(), r),
+        None => conf_usage(),
+    };
+    let default = "/etc/nsswitch.conf".to_string();
+    match sub {
+        "parse" => {
+            let file = rest.first().unwrap_or(&default);
+            let text = match std::fs::read_to_string(file) {
+                Ok(t) => t,
+                Err(e) => return fail(format!("cannot read {file}: {e}")),
+            };
+            match parse_nsswitch(&text) {
+                Ok(dbs) => {
+                    for db in &dbs {
+                        println!("{}", render_database(db));
+                    }
+                    ExitCode::SUCCESS
+                }
+                Err(e) => fail(e),
+            }
+        }
+        "query" => {
+            let (db_name, file) = match rest.split_first() {
+                Some((d, f)) => (d.as_str(), f.first().unwrap_or(&default)),
+                None => conf_usage(),
+            };
+            let text = match std::fs::read_to_string(file) {
+                Ok(t) => t,
+                Err(e) => return fail(format!("cannot read {file}: {e}")),
+            };
+            match parse_nsswitch(&text) {
+                Ok(dbs) => match lookup(&dbs, db_name) {
+                    Some(db) => {
+                        for svc in &db.services {
+                            let acts: Vec<String> = svc
+                                .actions
+                                .iter()
+                                .map(|a| {
+                                    let bang = if a.negated { "!" } else { "" };
+                                    format!(
+                                        "[{}{}={}]",
+                                        bang,
+                                        status_name(a.status),
+                                        action_name(a.action)
+                                    )
+                                })
+                                .collect();
+                            println!("{} {}", svc.name, acts.join(" "));
+                        }
+                        ExitCode::SUCCESS
+                    }
+                    None => fail(format!("database {db_name:?} not in {file}")),
+                },
+                Err(e) => fail(e),
+            }
+        }
+        _ => conf_usage(),
+    }
+}
+
+fn status_name(s: nsswitch::nssconf::NssStatus) -> &'static str {
+    use nsswitch::nssconf::NssStatus::*;
+    match s {
+        Success => "success",
+        NotFound => "notfound",
+        Unavail => "unavail",
+        TryAgain => "tryagain",
+    }
+}
+
+fn action_name(a: nsswitch::nssconf::NssAction) -> &'static str {
+    use nsswitch::nssconf::NssAction::*;
+    match a {
+        Return => "return",
+        Continue => "continue",
+        Merge => "merge",
+    }
 }
