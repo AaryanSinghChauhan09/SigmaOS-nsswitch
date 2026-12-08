@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! SigmaOS-nsswitch CLI — /etc/nsswitch.conf management.
 //!
 //!   nss list [file]                    All databases, rendered
