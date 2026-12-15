@@ -20,9 +20,7 @@ fn fail(msg: impl std::fmt::Display) -> ExitCode {
     ExitCode::FAILURE
 }
 
-fn usage() -> ! {
-    eprintln!(
-        "usage: sigmaos-nsswitch <command>\n\
+const USAGE: &str = "usage: sigmaos-nsswitch <command>\n\
          \n\
          commands:\n\
          \x20 list [file]\n\
@@ -30,9 +28,16 @@ fn usage() -> ! {
          \x20 set <db> <services...> [--file F]\n\
          \x20 check [file]\n\
          \n\
-         file defaults to /etc/nsswitch.conf or $SIGMAOS_NSSWITCH_CONF"
-    );
+         file defaults to /etc/nsswitch.conf or $SIGMAOS_NSSWITCH_CONF";
+
+fn usage() -> ! {
+    eprintln!("{USAGE}");
     std::process::exit(2);
+}
+
+fn help() -> ! {
+    println!("{USAGE}");
+    std::process::exit(0);
 }
 
 /// Extract `--file F`/`--conf F` (or positional file arg) from args.
@@ -95,7 +100,7 @@ fn print_db(db: &nsswitch::NssDatabase) {
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.is_empty() || args.iter().any(|a| a == "-h" || a == "--help") {
-        usage();
+        help();
     }
     match args[0].as_str() {
         "list" => {
