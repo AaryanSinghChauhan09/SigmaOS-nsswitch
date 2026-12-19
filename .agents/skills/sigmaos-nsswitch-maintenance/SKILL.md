@@ -1,6 +1,6 @@
 ---
 name: sigmaos-nsswitch-maintenance
-description: Maintain SigmaOS-nsswitch (system): nsswitch component
+description: "Maintain SigmaOS-nsswitch (system): nsswitch component"
 ---
 
 # SigmaOS-nsswitch Maintenance & Parity Skill
