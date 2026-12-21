@@ -7,7 +7,7 @@ description = "/etc/nsswitch.conf management"
 upstream = []
 
 [contract]
-provides = ["component"]
+provides = ["sigmaos-nsswitch"]
 depends_on = []
 
 [maturity]
