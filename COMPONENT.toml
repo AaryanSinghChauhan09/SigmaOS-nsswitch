@@ -3,7 +3,7 @@ name = "SigmaOS-nsswitch"
 tier = 2
 stability = "beta"
 language = "rust"
-description = "nsswitch component"
+description = "/etc/nsswitch.conf management"
 upstream = []
 
 [contract]
