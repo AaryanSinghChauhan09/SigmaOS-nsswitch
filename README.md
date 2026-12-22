@@ -1,6 +1,6 @@
 # SigmaOS-nsswitch
 
-- **Description:** nsswitch component
+- **Description:** /etc/nsswitch.conf management
 - **Language:** rust · **Maturity:** Implemented
 - **Implementation:** Rust crate — 3 source file(s), ~692 non-empty LOC
 - **Tests:** `tests/` present
