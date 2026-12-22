@@ -4,7 +4,7 @@ nsswitch component
 
 ## Component contract
 
-- **Provides:** component
+- **Provides:** `sigmaos-nsswitch`
 - **Maturity:** Implemented
 - **Language:** rust
 
